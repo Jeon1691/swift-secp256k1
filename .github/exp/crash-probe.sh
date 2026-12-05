@@ -12,6 +12,7 @@ W=$(mktemp -d)/probe; mkdir -p "$W/Tests/T" "$W/Sources/Boom/include"; cd "$W" |
 ln -s "$XCF" P256K.xcframework
 boomdep='' boomtarget='' boomimport=''
 case $case in
+pass) body='_ = try P256K.Signing.PrivateKey()' ;;
 crash) body='_ = try P256K.Signing.PrivateKey(); fatalError("artifact crash")' ;;
 ctor | dyld)
     body='_ = try P256K.Signing.PrivateKey(); #expect(boom_value() == 1)'
@@ -44,7 +45,16 @@ sim=$(xcrun simctl list devices available --json | jq -r --arg p "$platform" --a
 [[ -n $sim ]] || { echo "no $prefix on $platform $sdkver"; xcrun simctl list runtimes; exit 2; }
 echo "probe: $platform $case on $sim (SDK $sdkver), $(xcodebuild -version | tr '\n' ' ')"
 xcodebuild build-for-testing -scheme probe-Package -destination "platform=$dest,id=$sim" -derivedDataPath dd -quiet || exit 2
+marker=$(mktemp); sleep 1
 xcodebuild test-without-building -scheme probe-Package -destination "platform=$dest,id=$sim" -derivedDataPath dd \
     -resultBundlePath r.xcresult -collect-test-diagnostics never -quiet
 echo "probe: xcodebuild exit $?"
 xcrun xcresulttool get test-results summary --path r.xcresult --compact | jq '{result, passedTests, failedTests, testFailures}'
+# Crash reports written during the run, host side and in the device's own log directory.
+for f in $(find ~/Library/Logs/DiagnosticReports "$HOME/Library/Developer/CoreSimulator/Devices/$sim/data/Library/Logs/CrashReporter" \
+    -newer "$marker" \( -name '*.ips' -o -name '*.crash' \) 2>/dev/null); do
+    echo "probe: crash report $f"
+    head -1 "$f" | jq -c '{app_name, name, bug_type}' 2>/dev/null
+    tail -n +2 "$f" | jq -c '{procName, termination: (.termination | {namespace, indicator, code, reasons})}' 2>/dev/null
+done
+echo "probe: crash reports listed"

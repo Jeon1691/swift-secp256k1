@@ -1,5 +1,6 @@
 # TEMPORARY — fork-only probe, not for upstream. What failure text does Xcode 27.0 record when the artifact
-# crashes (in a test, in a load-time constructor, or on a missing library)? Compared with the verifier's
+# crashes (in a test, in a load-time constructor, or on a missing library)? Run 2 adds a
+# no-crash control, a repeat of each, and the crash reports each run leaves. Compared with the verifier's
 # simulator-fault list so an artifact crash is never retried as a fault.
 name: Probe artifact crash text on Xcode 27.0 (temporary)
 on:
@@ -8,14 +9,15 @@ on:
 permissions: {}
 jobs:
   probe:
-    name: ${{ matrix.platform }}-${{ matrix.case }}
+    name: ${{ matrix.platform }}-${{ matrix.case }}-${{ matrix.rep }}
     runs-on: xcode-27
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         platform: [iOS, tvOS]
-        case: [crash, ctor, dyld]
+        case: [pass, crash, ctor, dyld]
+        rep: [1, 2]
     env:
       # Same pin as xcframework-release.yml.
       DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
