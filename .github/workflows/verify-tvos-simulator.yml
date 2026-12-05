@@ -52,6 +52,9 @@ jobs:
             grep -q '#if !os(tvOS)' "$f"
           fi
           git diff --stat
+      - name: Harness (bash 3.2)
+        if: matrix.case == 'gate-1'
+        run: /bin/bash Scripts/verify-p256k-xcframework-test.sh
       - name: Run verifier (timestamped)
         run: |
           set +e
@@ -64,7 +67,7 @@ jobs:
           cat "$RUNNER_TEMP/verify.log"
           echo "verifier exit: $rc"
           log="$RUNNER_TEMP/verify.log"
-          if grep -q 'retrying once' "$log"; then echo "RETRY OBSERVED in $CASE"; fi
+          grep -E 'retrying \(run|crash report during the run' "$log" | sed "s/^/RETRY OBSERVED in $CASE: /" || true
           if grep -q 'rescanning runtime images' "$log"; then echo "RESCAN OBSERVED in $CASE"; fi
           grep -E 'waited [0-9]+s for .* runtime images|still re-staging' "$log" | sed "s/^/SETTLE OBSERVED in $CASE: /" || true
           grep -q ' consumer test: iOS Simulator passed [1-9]' "$log"
