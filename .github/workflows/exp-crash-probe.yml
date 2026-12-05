@@ -1,0 +1,38 @@
+# TEMPORARY — fork-only probe, not for upstream. What failure text does Xcode 27.0 record when the artifact
+# crashes (in a test, in a load-time constructor, or on a missing library)? Compared with the verifier's
+# simulator-fault list so an artifact crash is never retried as a fault.
+name: Probe artifact crash text on Xcode 27.0 (temporary)
+on:
+  push:
+    branches: ['exp/crash-probe-270']
+permissions: {}
+jobs:
+  probe:
+    name: ${{ matrix.platform }}-${{ matrix.case }}
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [iOS, tvOS]
+        case: [crash, ctor, dyld]
+    env:
+      # Same pin as xcframework-release.yml.
+      DEVELOPER_DIR: /Applications/Xcode_27.0.app/Contents/Developer
+      RELEASE_TAG: '0.25.1'
+      # Digest GitHub records for the 0.25.1 P256K.xcframework.zip asset.
+      EXPECTED_SHA256: 98ae10faf5655da4240355432add79f5733dc666a162ed06ed0d5f051a48dbaa
+      PLATFORM: ${{ matrix.platform }}
+      CASE: ${{ matrix.case }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0  # v7.0.0
+        with:
+          persist-credentials: false
+      - name: Fetch release artifact
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/P256K.xcframework.zip" \
+            "https://github.com/21-DOT-DEV/swift-secp256k1/releases/download/$RELEASE_TAG/P256K.xcframework.zip"
+          echo "$EXPECTED_SHA256  $RUNNER_TEMP/P256K.xcframework.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/P256K.xcframework.zip" -d "$RUNNER_TEMP/xcf"
+      - name: Probe
+        run: bash .github/exp/crash-probe.sh "$RUNNER_TEMP/xcf/P256K.xcframework" "$PLATFORM" "$CASE"
