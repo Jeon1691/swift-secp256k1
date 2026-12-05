@@ -87,12 +87,14 @@ done
 # an xctest process error (testName) whose whole failureText matches one of these regexes. Anything else fails the leg
 # at once. A crash in the artifact recorded its own text there: an abort while the test bundle loads ("The test runner
 # crashed while preparing to run tests"), a missing library ("Failed to load the test bundle"), or a crash inside a
-# test ("Crash: xctest at …"). A crash signal other than term is never on the list. Add an entry only from a bundle
+# test ("Crash: xctest at …"). A crash signal other than term or kill is never on the list. Add an entry only from a bundle
 # that recorded it, and update the list if Xcode rewords them.
 xctest_fault_name='^xctest( \([0-9]+\))? encountered an error$'
 xctest_fault_texts=(
-    # The runner never connected and was terminated, or exited cleanly before connecting.
+    # The runner never connected and was terminated, or exited cleanly before connecting. SIGKILL comes from the system
+    # (here while CoreSimulator re-staged the runtime), never from the artifact's code.
     'Early unexpected exit, operation never finished bootstrapping - no restart will be attempted\. \(Underlying Error: Test crashed with signal term before establishing connection\.\)'
+    'Early unexpected exit, operation never finished bootstrapping - no restart will be attempted\. \(Underlying Error: Test crashed with signal kill while preparing to run tests\.\)'
     'Early unexpected exit, operation never finished bootstrapping - no restart will be attempted\. \(Underlying Error: The test runner exited with code 0 before establishing connection\.\)'
     'The test runner hung before establishing connection\.'
     'Failed to establish communication with the test runner\. \(Underlying Error: Channel disconnected\)'

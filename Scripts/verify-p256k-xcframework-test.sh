@@ -103,9 +103,11 @@ xctest_error='xctest (21674) encountered an error'
 bootstrap='Early unexpected exit, operation never finished bootstrapping - no restart will be attempted.'
 jq -nc '{result: "Passed", totalTestCount: 1, passedTests: 1, failedTests: 0, testFailures: []}' >"$T_SUMMARIES/pass.json"
 # Every fault text a bundle recorded on fork CI (xcode-27 image 20261123, Xcode 27.0).
-faults=(fault-term fault-exit-0 fault-hung fault-channel fault-launchd-sim fault-runtime-bundle fault-boot-timeout)
+faults=(fault-term fault-kill fault-exit-0 fault-hung fault-channel fault-launchd-sim fault-runtime-bundle fault-boot-timeout)
 failure "$xctest_error" "$bootstrap (Underlying Error: Test crashed with signal term before establishing connection.)" \
     >"$T_SUMMARIES/fault-term.json"
+failure "$xctest_error" "$bootstrap (Underlying Error: Test crashed with signal kill while preparing to run tests.)" \
+    >"$T_SUMMARIES/fault-kill.json"
 failure "$xctest_error" "$bootstrap (Underlying Error: The test runner exited with code 0 before establishing connection.)" \
     >"$T_SUMMARIES/fault-exit-0.json"
 failure "$xctest_error" 'The test runner hung before establishing connection.' >"$T_SUMMARIES/fault-hung.json"
